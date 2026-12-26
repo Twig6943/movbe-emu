@@ -4,6 +4,20 @@ A simple Linux x86-64 kernel module that emulates MOVBE for older CPUs (such as 
 
 Why? Because Droidloom requires the MOVBE instruction, and rebuilding AOSP without it is too expensive.
 
+## Quick install
+
+Install dependencies first (CachyOS / Arch):
+
+```bash
+sudo pacman -S dkms clang lld linux-cachyos-headers
+```
+
+Then install and load the module:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bachnxuan/movbe-emu/main/install.sh | sudo bash
+```
+
 ## How it works
 
 1. Hooks invalid opcode (#UD) traps from 64-bit userspace via `register_die_notifier()`.
@@ -45,20 +59,6 @@ i7-3770 (Ivy Bridge), 8 threads, 5.59M mixed 16/32-bit MOVBE loads over a 16 MiB
 ## Limitations
 
 - No kernel MOVBE, single stepping, or 32-bit processes.
-
-## Quick install
-
-Install dependencies first (CachyOS / Arch):
-
-```bash
-sudo pacman -S dkms clang lld linux-cachyos-headers
-```
-
-Then install and load the module:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/bachnxuan/movbe-emu/main/install.sh | sudo bash
-```
 
 ## Manual install (CachyOS / Arch)
 
