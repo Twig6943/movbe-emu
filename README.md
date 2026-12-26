@@ -34,15 +34,11 @@ curl -fsSL https://raw.githubusercontent.com/bachnxuan/movbe-emu/main/install.sh
 ## Manual install (CachyOS / Arch)
 
 ```bash
-make test CC=clang
 sudo dkms add .
 sudo dkms install -m movbe-emu -v 0.2.0
 sudo modprobe movbe_emu
 grep -w movbe /proc/cpuinfo
-./tests/native
 ```
-
-Run `./tests/native` on a CPU without hardware MOVBE to verify the module.
 
 ## Remove
 
