@@ -37,8 +37,23 @@ struct mb_decoded {
 	bool store;
 };
 
+enum mb_patch_kind {
+	MB_PATCH_NONE,
+	MB_PATCH_LOAD16,
+	MB_PATCH_LOAD32,
+	MB_PATCH_MOVZX16,
+	MB_PATCH_CMP64,
+};
+
 bool mb_decode(const mb_u8 *bytes, unsigned int len, const struct mb_regs *regs,
 	       struct mb_decoded *decoded);
+unsigned int mb_encode_load(const mb_u8 *bytes, unsigned int len,
+			    mb_u8 *out, enum mb_patch_kind *kind);
+unsigned int mb_encode_movzx(const mb_u8 *code, unsigned int len,
+			     mb_u8 *out, unsigned int *orig_len);
+unsigned int mb_encode_cmp64(const mb_u8 *code, unsigned int len,
+			     const mb_u8 *prev, unsigned int prev_len,
+			     mb_u8 *out, unsigned int *orig_len);
 
 static inline mb_u64 mb_swap(mb_u64 value, unsigned int width)
 {
