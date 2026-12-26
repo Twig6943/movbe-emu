@@ -19,13 +19,17 @@ Why? Because Droidloom requires the MOVBE instruction, and rebuilding AOSP witho
 
 ## Quick install
 
-Requires dkms, clang/lld, and headers for your running kernel:
+Install dependencies first (CachyOS / Arch):
+
+```bash
+sudo pacman -S dkms clang lld linux-cachyos-headers
+```
+
+Then install and load the module:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/bachnxuan/movbe-emu/main/install.sh | sudo bash
 ```
-
-Installs via DKMS, adds `/etc/modules-load.d/movbe-emu.conf` to load on boot, and runs `modprobe movbe_emu`.
 
 ## Manual install (CachyOS / Arch)
 
