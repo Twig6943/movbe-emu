@@ -1,0 +1,11 @@
+*.o
+*.ko
+*.ko.*
+*.mod
+*.mod.c
+*.order
+*.symvers
+.*.cmd
+.tmp_versions/
+tests/decoder
+tests/native

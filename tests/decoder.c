@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include <assert.h>
+#include <stdio.h>
+#include "../movbe_decode.h"
+
+static void check(const mb_u8 *code, unsigned int len, const struct mb_regs *r,
+		  mb_u64 addr, unsigned int reg, unsigned int width, bool store,
+		  enum mb_segment seg)
+{
+	struct mb_decoded d;
+	unsigned int i;
+
+	assert(mb_decode(code, len, r, &d));
+	assert(d.address == addr && d.reg == reg && d.width == width);
+	assert(d.store == store && d.segment == seg && d.length == len);
+	for (i = 0; i < len; ++i)
+		assert(!mb_decode(code, i, r, &d));
+}
+
+#define CHECK(addr, reg, width, store, seg, ...)                             \
+	do {                                                                 \
+		const mb_u8 code[] = { __VA_ARGS__ };                        \
+		check(code, sizeof(code), &r, addr, reg, width, store, seg); \
+	} while (0)
+
+#define REJECT(...)                                             \
+	do {                                                    \
+		const mb_u8 code[] = { __VA_ARGS__ };           \
+		assert(!mb_decode(code, sizeof(code), &r, &d)); \
+	} while (0)
+
+int main(void)
+{
+	struct mb_regs r = { .gpr = { [0] = 0xaa,
+				      [1] = 0x12,
+				      [3] = 0x1000,
+				      [4] = 0x2000,
+				      [5] = 0x3000,
+				      [8] = 0x4000,
+				      [12] = 0x80,
+				      [13] = 0x5000 },
+			     .ip = 0x8000 };
+	struct mb_decoded d;
+	CHECK(0x1000, 0, 4, false, MB_FLAT, 0x0f, 0x38, 0xf0, 0x03);
+	CHECK(0x1000, 0, 2, false, MB_FLAT, 0x66, 0x0f, 0x38, 0xf0, 0x03);
+	CHECK(0x1000, 8, 8, true, MB_FLAT, 0x4c, 0x0f, 0x38, 0xf1, 0x03);
+	CHECK(0x0ff8, 0, 4, false, MB_FLAT, 0x0f, 0x38, 0xf0, 0x43, 0xf8);
+	CHECK(0x1010, 0, 4, false, MB_FLAT, 0x0f, 0x38, 0xf0, 0x83, 0x10, 0, 0,
+	      0);
+	CHECK(0x2024, 0, 4, false, MB_FLAT, 0x0f, 0x38, 0xf0, 0x04, 0x4c);
+	CHECK(0x2000, 0, 4, false, MB_FLAT, 0x0f, 0x38, 0xf0, 0x04, 0x24);
+	CHECK(0x4120, 0, 8, false, MB_FLAT, 0x4b, 0x0f, 0x38, 0xf0, 0x44, 0x60,
+	      0x20);
+	CHECK(0x5000, 0, 4, false, MB_FLAT, 0x41, 0x0f, 0x38, 0xf0, 0x45, 0);
+	CHECK(0x8028, 0, 4, false, MB_FLAT, 0x0f, 0x38, 0xf0, 0x05, 0x20, 0, 0,
+	      0);
+	CHECK(0x7ff8, 0, 4, false, MB_FLAT, 0x0f, 0x38, 0xf0, 0x05, 0xf0, 0xff,
+	      0xff, 0xff);
+	CHECK(0x12345678, 0, 4, false, MB_FS, 0x64, 0x0f, 0x38, 0xf0, 0x04,
+	      0x25, 0x78, 0x56, 0x34, 0x12);
+	CHECK(0x1000, 0, 4, true, MB_GS, 0x65, 0x0f, 0x38, 0xf1, 0x03);
+	CHECK(0x1000, 0, 4, false, MB_FS, 0x64, 0x65, 0x64, 0x0f, 0x38, 0xf0,
+	      0x03);
+	CHECK(0x1000, 0, 4, false, MB_FLAT, 0x65, 0x3e, 0x0f, 0x38, 0xf0, 0x03);
+	CHECK(0xfffffffffffffff0ULL, 0, 4, false, MB_FLAT, 0x0f, 0x38, 0xf0,
+	      0x04, 0x25, 0xf0, 0xff, 0xff, 0xff);
+	CHECK(0xfffffff0, 0, 4, false, MB_FLAT, 0x67, 0x0f, 0x38, 0xf0, 0x04,
+	      0x25, 0xf0, 0xff, 0xff, 0xff);
+	CHECK(0x1000, 0, 8, false, MB_FLAT, 0x66, 0x48, 0x0f, 0x38, 0xf0, 0x03);
+	REJECT(0x48, 0x66, 0x0f, 0x38, 0xf0, 0x03);
+	r.ip = 0x100008000ULL;
+	r.gpr[3] = 0x1234500001000ULL;
+	CHECK(0x1000, 0, 4, false, MB_FLAT, 0x67, 0x0f, 0x38, 0xf0, 0x03);
+	CHECK(0x8029, 0, 4, false, MB_FLAT, 0x67, 0x0f, 0x38, 0xf0, 0x05, 0x20,
+	      0, 0, 0);
+	REJECT(0x0f, 0x0b);
+	REJECT(0x0f, 0x0b, 0x6b, 0x76, 0x6d, 0x0f, 0x38, 0xf0, 0x03);
+	REJECT(0x0f, 0x0b, 0x78, 0x65, 0x6e, 0x0f, 0x38, 0xf0, 0x03);
+	REJECT(0xd5, 0x00, 0x0f, 0x38, 0xf0, 0x03);
+	REJECT(0xf3, 0x0f, 0x38, 0xf0, 0x03);
+	REJECT(0xf2, 0x66, 0x0f, 0x38, 0xf0, 0x03);
+	REJECT(0xf2, 0x0f, 0x38, 0xf0, 0x03);
+	REJECT(0xf0, 0x0f, 0x38, 0xf0, 0x03);
+	REJECT(0x0f, 0x38, 0xf0, 0xc3);
+	REJECT(0x0f, 0x38, 0xf1, 0x04);
+	REJECT(0x0f, 0x38, 0xf0, 0x83, 0x01, 0x02);
+	REJECT(0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x66,
+	       0x66, 0x0f, 0x38, 0xf0, 0x03);
+	assert(mb_swap(0x0123456789abcdefULL, 8) == 0xefcdab8967452301ULL);
+	assert(mb_swap(0x01234567, 4) == 0x67452301);
+	assert(mb_swap(0x1234, 2) == 0x3412);
+	assert(mb_write_reg(0xaabbccddeeff0011ULL, 0x1234, 2) ==
+	       0xaabbccddeeff1234ULL);
+	assert(mb_write_reg(~0ULL, 0x12345678, 4) == 0x12345678);
+	{
+		mb_u32 seed = 12345;
+		mb_u8 bytes[15];
+		unsigned int i, j, valid_hits = 0;
+
+		for (i = 0; i < 100000; ++i) {
+			for (j = 0; j < 15; ++j) {
+				seed = 1664525U * seed + 1013904223U;
+				bytes[j] = seed >> 24;
+			}
+			if (mb_decode(bytes, i % 16, &r, &d)) {
+				assert(d.length <= i % 16 && d.reg < 16);
+				assert(d.width == 2 || d.width == 4 ||
+				       d.width == 8);
+			}
+		}
+		for (i = 0; i < 10000; ++i) {
+			unsigned int pos = 0;
+
+			seed = 1664525U * seed + 1013904223U;
+			if (seed & 1)
+				bytes[pos++] = 0x66;
+			if (seed & 2)
+				bytes[pos++] = 0x67;
+			if (seed & 4)
+				bytes[pos++] = 0x40 | ((seed >> 8) & 0x0f);
+			bytes[pos++] = 0x0f;
+			bytes[pos++] = 0x38;
+			bytes[pos++] = (seed & 8) ? 0xf1 : 0xf0;
+			for (j = pos; j < 15; ++j) {
+				seed = 1664525U * seed + 1013904223U;
+				bytes[j] = seed >> 24;
+			}
+			if (mb_decode(bytes, 15, &r, &d)) {
+				assert(d.length <= 15 && d.reg < 16);
+				assert(d.width == 2 || d.width == 4 ||
+				       d.width == 8);
+				++valid_hits;
+			}
+		}
+		assert(valid_hits > 1000);
+	}
+	puts("PASS: decoder");
+	return 0;
+}

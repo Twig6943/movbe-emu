@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+#ifndef MBV_NAMESPACE_H
+#define MBV_NAMESPACE_H
+#define inat_get_avx_attribute mbv_inat_get_avx_attribute
+#define inat_get_escape_attribute mbv_inat_get_escape_attribute
+#define inat_get_group_attribute mbv_inat_get_group_attribute
+#define inat_get_last_prefix_id mbv_inat_get_last_prefix_id
+#define inat_get_opcode_attribute mbv_inat_get_opcode_attribute
+#define inat_get_xop_attribute mbv_inat_get_xop_attribute
+#define insn_decode mbv_insn_decode
+#define insn_get_displacement mbv_insn_get_displacement
+#define insn_get_immediate mbv_insn_get_immediate
+#define insn_get_length mbv_insn_get_length
+#define insn_get_modrm mbv_insn_get_modrm
+#define insn_get_opcode mbv_insn_get_opcode
+#define insn_get_prefixes mbv_insn_get_prefixes
+#define insn_get_sib mbv_insn_get_sib
+#define insn_init mbv_insn_init
+#define insn_rip_relative mbv_insn_rip_relative
+#endif
